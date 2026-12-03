@@ -1,0 +1,14 @@
+# 아래에 적은 앱 파일만 공개한다
+*
+!.gitignore
+!README.md
+!index.html
+!styles.css
+!app.js
+!color.js
+!controller.js
+!sw.js
+!manifest.webmanifest
+!icons/
+!icons/icon-180.png
+!icons/icon-512.png

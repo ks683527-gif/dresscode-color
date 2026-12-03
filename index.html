@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="색상 측정기">
+  <meta name="theme-color" content="#ffffff">
+  <title>드레스코드 측정기</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>드레스코드 측정기</h1>
+      <span class="chip" id="reference" aria-label="기준색"></span>
+    </header>
+
+    <div class="viewfinder">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="aim" aria-hidden="true"></div>
+      <div class="loading" id="loading" hidden>
+        <p>측정 중</p>
+        <strong id="progress-text">0%</strong>
+        <progress id="progress" max="100" value="0"></progress>
+      </div>
+    </div>
+
+    <section class="panel" aria-live="polite">
+      <div id="result" hidden>
+        <p class="score" id="score"></p>
+        <p class="verdict" id="verdict"></p>
+        <div class="swatches">
+          <span><i class="chip" id="reference-swatch"></i>기준</span>
+          <span><i class="chip" id="measured-swatch"></i>측정</span>
+        </div>
+      </div>
+      <p class="message" id="message"></p>
+    </section>
+
+    <div class="actions">
+      <button id="calibrate" type="button">흰 종이 보정</button>
+      <button id="measure" type="button" class="primary">측정</button>
+      <button id="retry" type="button" class="primary" hidden>다시 시도</button>
+    </div>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
