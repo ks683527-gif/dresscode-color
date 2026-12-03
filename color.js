@@ -1,16 +1,20 @@
 export const REFERENCE_HEX = '#537F34';
 export const DELTA_FACTOR = 2.5;
 export const PASS_SCORE = 84;
+export const PAPER_REFLECTANCE = 0.85; // 흰 A4 용지가 반사하는 빛의 비율
 
 export const hexToRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
 export const rgbToHex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
 
+const toLinear = v => {
+  const s = v / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+};
+const fromLinear = l => Math.round(255 * Math.min(1, l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055));
+
 export function rgbToLab(rgb) {
-  const [r, g, b] = rgb.map(v => {
-    const s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
+  const [r, g, b] = rgb.map(toLinear);
   const x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
   const y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
   const z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883;
@@ -72,15 +76,19 @@ export function medianColor(rgba) {
   return medianOfColors(pixels);
 }
 
-export function whiteGains(white) {
+// 흰 종이로 쓸 수 없는 이유: 'none'(흰 종이가 아님), 'bright'(하얗게 날아감), 없으면 null
+export function paperProblem(white) {
   const max = Math.max(...white);
-  if (max < 80 || Math.min(...white) / max < 0.8) return null;
-  const mean = (white[0] + white[1] + white[2]) / 3;
-  return white.map(v => mean / v);
+  const min = Math.min(...white);
+  if (min >= 253) return 'bright';
+  return max < 80 || min / max < 0.75 ? 'none' : null;
 }
 
-export const applyGains = (rgb, gains) =>
-  rgb.map((v, i) => Math.min(255, Math.max(0, Math.round(v * (gains ? gains[i] : 1)))));
+// 옷이 흰 종이에 비해 반사하는 빛의 비율로 바꾼다. 밝기와 조명 색이 함께 상쇄된다.
+export function correctByPaper(cloth, white) {
+  if (paperProblem(white)) return null;
+  return cloth.map((v, i) => fromLinear((toLinear(v) / toLinear(white[i])) * PAPER_REFLECTANCE));
+}
 
 export function matchScore(rgb) {
   const delta = deltaE2000(rgbToLab(hexToRgb(REFERENCE_HEX)), rgbToLab(rgb));

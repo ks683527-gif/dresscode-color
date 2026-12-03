@@ -20,7 +20,8 @@
 
     <div class="viewfinder">
       <video id="video" playsinline muted autoplay></video>
-      <div class="aim" aria-hidden="true"></div>
+      <div class="aim paper" id="paper-aim"><span>흰 종이</span></div>
+      <div class="aim cloth"><span>옷</span></div>
       <div class="loading" id="loading" hidden>
         <p>측정 중</p>
         <strong id="progress-text">0%</strong>
@@ -41,7 +42,6 @@
     </section>
 
     <div class="actions">
-      <button id="calibrate" type="button">흰 종이 보정</button>
       <button id="measure" type="button" class="primary">측정</button>
       <button id="retry" type="button" class="primary" hidden>다시 시도</button>
     </div>

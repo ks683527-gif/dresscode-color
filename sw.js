@@ -1,4 +1,4 @@
-const CACHE = 'dresscode-v1';
+const CACHE = 'dresscode-v2';
 const FILES = [
   './',
   './index.html',
@@ -24,7 +24,7 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
-    fetch(request)
+    fetch(request.url, { cache: 'no-cache' }) // 새 버전과 옛 파일이 섞이지 않게 서버에 확인
       .then(response => {
         if (response.ok) {
           const copy = response.clone();

@@ -2,8 +2,13 @@ import { REFERENCE_HEX, medianColor } from './color.js';
 import { cameraErrorMessage, canSample, createController } from './controller.js';
 
 const AIM_RATIO = 0.2; // styles.css의 .aim과 같은 크기
+const AIM_OFFSET = 0.17; // 가운데에서 좌우 칸 중심까지, 영상 짧은 변 기준
 const SAMPLE_SIZE = 40;
-const HINT = '옷을 사각형에 가득 대고 잠깐 고정하세요.';
+const HINTS = {
+  none: '왼쪽 칸에 흰 종이, 오른쪽 칸에 옷을 가득 대세요.',
+  ok: '종이 인식! 그대로 잠깐 고정하세요.',
+  bright: '흰 종이가 너무 밝아요. 빛이 덜 강한 곳에서 해 주세요.',
+};
 
 const $ = id => document.getElementById(id);
 const video = $('video');
@@ -13,16 +18,21 @@ const context = canvas.getContext('2d', { willReadFrequently: true });
 let stream = null;
 let starting = false;
 let cameraError = '';
-let state = { busy: false, calibrated: false, progress: null, result: null, message: '' };
+let state = { busy: false, paper: 'none', progress: null, result: null, message: '' };
 
 const videoTrack = () => stream?.getVideoTracks()[0];
 
+function sampleSquare(offset) {
+  const { videoWidth: width, videoHeight: height } = video;
+  const short = Math.min(width, height);
+  const side = short * AIM_RATIO;
+  context.drawImage(video, width / 2 + short * offset - side / 2, (height - side) / 2, side, side, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+  return medianColor(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data);
+}
+
 function sampleFrame() {
   if (!canSample({ track: videoTrack(), video, hidden: document.hidden })) return null;
-  const { videoWidth: width, videoHeight: height } = video;
-  const side = Math.min(width, height) * AIM_RATIO;
-  context.drawImage(video, (width - side) / 2, (height - side) / 2, side, side, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
-  return medianColor(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data);
+  return { white: sampleSquare(-AIM_OFFSET), cloth: sampleSquare(AIM_OFFSET) };
 }
 
 const controller = createController({
@@ -38,7 +48,7 @@ const controller = createController({
 });
 
 function render() {
-  const { busy, calibrated, progress, result, message } = state;
+  const { busy, paper, progress, result, message } = state;
 
   $('loading').hidden = progress === null;
   $('progress').value = progress ?? 0;
@@ -53,13 +63,13 @@ function render() {
     $('measured-swatch').style.background = result.hex;
   }
 
-  const idle = progress === null && !result ? HINT + (calibrated ? ' (보정됨)' : '') : '';
+  const idle = progress === null && !result ? HINTS[paper] : '';
+  $('paper-aim').classList.toggle('ok', paper === 'ok');
   $('message').textContent = cameraError || message || idle;
 
   $('measure').textContent = result ? '다시 측정' : '측정';
   $('measure').disabled = busy;
-  $('calibrate').disabled = busy;
-  $('measure').hidden = $('calibrate').hidden = Boolean(cameraError);
+  $('measure').hidden = Boolean(cameraError);
   $('retry').hidden = !cameraError;
 }
 
@@ -113,7 +123,6 @@ function restart() {
 
 $('reference').style.background = $('reference-swatch').style.background = REFERENCE_HEX;
 $('measure').addEventListener('click', () => (state.result ? controller.reset() : controller.measure()));
-$('calibrate').addEventListener('click', () => controller.calibrate());
 $('retry').addEventListener('click', startCamera);
 document.addEventListener('visibilitychange', resume);
 window.addEventListener('pageshow', event => event.persisted && resume());
