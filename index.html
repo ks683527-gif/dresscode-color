@@ -20,8 +20,12 @@
 
     <div class="viewfinder">
       <video id="video" playsinline muted autoplay></video>
-      <div class="aim paper" id="paper-aim"><span>흰 종이</span></div>
+      <div class="aim paper" id="paper-aim"><span>흰 카드</span></div>
       <div class="aim cloth"><span>옷</span></div>
+      <div class="zoom" id="zoom" role="group" aria-label="확대 배율" hidden>
+        <button type="button" data-zoom="1" aria-pressed="false">1배</button>
+        <button type="button" data-zoom="2" aria-pressed="false">2배</button>
+      </div>
       <div class="loading" id="loading" hidden>
         <p>측정 중</p>
         <strong id="progress-text">0%</strong>

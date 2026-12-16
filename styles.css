@@ -56,6 +56,25 @@ video { width: 100%; height: 100%; object-fit: cover; }
   font-weight: 700;
   text-shadow: 0 0 4px #000;
 }
+.zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #000a;
+}
+.zoom button {
+  flex: none;
+  min-width: 52px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+}
+.zoom button[aria-pressed="true"] { background: #fff; color: var(--green); }
 .loading {
   position: absolute;
   inset: auto 0 0 0;

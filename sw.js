@@ -1,4 +1,4 @@
-const CACHE = 'dresscode-v2';
+const CACHE = 'dresscode-v3';
 const FILES = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const FILES = [
   './app.js',
   './color.js',
   './controller.js',
+  './zoom.js',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-512.png',

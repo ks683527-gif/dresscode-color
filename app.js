@@ -1,13 +1,14 @@
 import { REFERENCE_HEX, medianColor } from './color.js';
 import { cameraErrorMessage, canSample, createController } from './controller.js';
+import { applicableZoom, loadZoom, saveZoom, zoomOptions } from './zoom.js';
 
 const AIM_RATIO = 0.2; // styles.css의 .aim과 같은 크기
 const AIM_OFFSET = 0.17; // 가운데에서 좌우 칸 중심까지, 영상 짧은 변 기준
 const SAMPLE_SIZE = 40;
 const HINTS = {
-  none: '왼쪽 칸에 흰 종이, 오른쪽 칸에 옷을 가득 대세요.',
-  ok: '종이 인식! 그대로 잠깐 고정하세요.',
-  bright: '흰 종이가 너무 밝아요. 빛이 덜 강한 곳에서 해 주세요.',
+  none: '흰 카드를 가슴에 대고, 왼쪽 칸에 카드, 오른쪽 칸에 옷이 오게 서 주세요.',
+  ok: '카드 인식! 그대로 잠깐 서 있어 주세요.',
+  bright: '흰 카드가 너무 밝아요. 빛이 덜 강한 곳에서 해 주세요.',
 };
 
 const $ = id => document.getElementById(id);
@@ -18,6 +19,9 @@ const context = canvas.getContext('2d', { willReadFrequently: true });
 let stream = null;
 let starting = false;
 let cameraError = '';
+let zoom = loadZoom(globalThis.localStorage);
+let zoomChoices = [];
+let appliedZoom = 1;
 let state = { busy: false, paper: 'none', progress: null, result: null, message: '' };
 
 const videoTrack = () => stream?.getVideoTracks()[0];
@@ -71,6 +75,38 @@ function render() {
   $('measure').disabled = busy;
   $('measure').hidden = Boolean(cameraError);
   $('retry').hidden = !cameraError;
+
+  $('zoom').hidden = Boolean(cameraError) || zoomChoices.length === 0;
+  for (const button of document.querySelectorAll('#zoom button')) {
+    button.disabled = busy;
+    button.setAttribute('aria-pressed', String(Number(button.dataset.zoom) === appliedZoom));
+  }
+}
+
+// 카메라 자체 줌을 적용한다. 지원하지 않거나 실패하면 1배로 둔다.
+async function applyZoom() {
+  const track = videoTrack();
+  const caps = track?.getCapabilities?.() ?? {};
+  zoomChoices = zoomOptions(caps);
+  const target = applicableZoom(zoom, caps);
+  appliedZoom = 1;
+  if (target !== null) {
+    try {
+      await track.applyConstraints({ advanced: [{ zoom: target }] });
+      appliedZoom = target;
+    } catch (error) {
+      console.warn(error);
+    }
+  }
+  render();
+}
+
+async function changeZoom(next) {
+  if (state.busy || next === appliedZoom) return;
+  zoom = next;
+  saveZoom(globalThis.localStorage, next);
+  controller.reset(); // 밝기가 다시 맞춰지는 동안 자동 측정 판단을 처음부터
+  await applyZoom();
 }
 
 function play() {
@@ -96,6 +132,7 @@ async function startCamera() {
     video.srcObject = stream;
     await video.play();
     cameraError = '';
+    await applyZoom();
   } catch (error) {
     console.warn(error);
     stopCamera();
@@ -124,6 +161,7 @@ function restart() {
 $('reference').style.background = $('reference-swatch').style.background = REFERENCE_HEX;
 $('measure').addEventListener('click', () => (state.result ? controller.reset() : controller.measure()));
 $('retry').addEventListener('click', startCamera);
+for (const button of document.querySelectorAll('#zoom button')) button.addEventListener('click', () => changeZoom(Number(button.dataset.zoom)));
 document.addEventListener('visibilitychange', resume);
 window.addEventListener('pageshow', event => event.persisted && resume());
 setInterval(() => controller.tick(), 200);
